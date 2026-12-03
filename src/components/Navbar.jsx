@@ -33,7 +33,6 @@ import {
   Images,
   MessageCircle,
   X,
-  Send,
 } from "lucide-react";
 
 import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
@@ -72,13 +71,23 @@ function SocialLinks({ dark = false }) {
   );
 }
 
-function MissionForm({ onClose }) {
+// Add verified payment information before publishing.
+const DONATION = {
+  accountName: "LOKSEVA SOCIAL FOUNDATION",
+  bankName: "IDBI Bank Ltd.",
+  accountNumber: "2436102000000596",
+  branch: "Bavdhan, Pune",
+  ifsc: "", // Add verified IFSC code
+  upiId: "", // Add verified foundation UPI ID
+  qrImage: "", // Set to "/donation-qr.png" after adding official QR to public/
+};
+
+function DonationPopup({ onClose }) {
   const { t, language } = useLanguage();
   const dialogRef = useRef(null);
-  const [form, setForm] = useState({ name: "", mobile: "", email: "", city: "", interest: "", message: "" });
-  const [status, setStatus] = useState("");
-  const [draftUrl, setDraftUrl] = useState("");
   const closeRef = useRef(null);
+  const [status, setStatus] = useState("");
+  const [qrError, setQrError] = useState(false);
   useEffect(() => {
     const old = document.body.style.overflow;
     const previous = document.activeElement;
@@ -97,43 +106,49 @@ function MissionForm({ onClose }) {
     document.addEventListener("keydown", keydown);
     return () => { document.body.style.overflow = old; document.removeEventListener("keydown", keydown); if (previous?.isConnected) previous.focus(); else document.querySelector('[aria-label="Open menu"], [aria-label="मेनू उघडा"]')?.focus(); };
   }, [onClose]);
-  const update = (e) => {
-    const { name, value } = e.target;
-    setStatus(""); setDraftUrl("");
-    setForm(prev => ({ ...prev, [name]: name === "mobile" ? value.replace(/\D/g, "").slice(0, 10) : value }));
+  const details = [
+    [t("Account Holder", "खातेधारक"), DONATION.accountName],
+    [t("Bank Name", "बँकेचे नाव"), DONATION.bankName],
+    [t("Account Number", "खाते क्रमांक"), DONATION.accountNumber],
+    [t("Branch", "शाखा"), DONATION.branch],
+    ["IFSC Code", DONATION.ifsc],
+    ["UPI ID", DONATION.upiId],
+  ];
+  const copy = async (value) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setStatus(t("Copied successfully", "कॉपी केले"));
+    } catch {
+      setStatus(t("Please select and copy the details manually.", "कृपया माहिती निवडून कॉपी करा."));
+    }
   };
-  const submit = (e) => {
-    e.preventDefault();
-    if (!form.name.trim() || !/^[0-9]{10}$/.test(form.mobile) || !form.city.trim() || !form.interest) { setStatus("invalid"); return; }
-    const message = ["*JOIN OUR MISSION*", "Lokseva Social Foundation", "", `*Name:* ${form.name.trim()}`, `*Mobile:* +91 ${form.mobile}`, `*Email:* ${form.email.trim() || "Not provided"}`, `*City:* ${form.city.trim()}`, `*Interested In:* ${form.interest}`, `*Message:* ${form.message.trim() || "Not provided"}`].join("\n");
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-    setDraftUrl(url); setStatus("draft");
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-  const field = "mt-1.5 min-h-[44px] w-full min-w-0 rounded-md border border-[#B8C5BC] bg-white px-3 py-2.5 text-[16px] text-[#172A23] placeholder:text-[#535E59] outline-none focus:border-[#07552B] focus:ring-2 focus:ring-[#07552B]/20 sm:text-[14px]";
-  const label = "block min-w-0 text-[13px] font-semibold text-[#193A70]";
+  const whatsapp = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(t("Hello, I would like to contribute to Lokseva Social Foundation. Please share the verified donation details.", "नमस्कार, मला लोकसेवा सोशल फाउंडेशनला देणगी द्यायची आहे. कृपया अधिकृत देणगी माहिती पाठवा."))}`;
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/65 p-3 sm:p-5" onClick={onClose}>
-      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="mission-title" lang={language} onClick={e => e.stopPropagation()}
-        className={`relative max-h-[calc(100dvh-24px)] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-xl bg-white p-5 shadow-2xl sm:p-7 ${language === "mr" ? "font-marathi" : "font-inter"}`}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="donation-title" lang={language} onClick={e => e.stopPropagation()} className={`relative max-h-[calc(100dvh-24px)] w-full max-w-[760px] overflow-y-auto overscroll-contain rounded-xl bg-white p-5 shadow-2xl sm:p-7 ${language === "mr" ? "font-marathi" : "font-inter"}`}>
         <div className="absolute inset-x-0 top-0 flex h-1"><span className="flex-1 bg-[#F59E0B]"/><span className="flex-1 bg-[#07377B]"/><span className="flex-1 bg-[#07552B]"/></div>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("Close form", "फॉर्म बंद करा")} className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#EDF2EF] text-[#172A23] hover:bg-[#DCE8DF] focus-visible:outline-2"><X size={22}/></button>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("Close donation details", "देणगी माहिती बंद करा")} className="absolute right-3 top-3 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#EDF2EF] text-[#172A23] hover:bg-[#DCE8DF] focus-visible:outline-2"><X size={22}/></button>
         <div className="mb-5 pr-10">
           <HeartHandshake size={30} className="mb-2 text-[#07552B]" aria-hidden="true"/>
-          <h2 id="mission-title" className="text-[25px] font-extrabold leading-[1.4] text-[#07377B] sm:text-[30px]">{t("Join Our Mission", "आमच्यासोबत सहभागी व्हा")}</h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#33443A]">{t("Share your details to get involved with our foundation.", "संस्थेच्या कार्यात सहभागी होण्यासाठी तुमची माहिती द्या.")}</p>
+          <h2 id="donation-title" className="text-[26px] font-extrabold leading-[1.4] text-[#07377B] sm:text-[32px]">{t("Donate. Make a Difference.", "देणगी द्या. बदल घडवा.")}</h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#33443A]">{t("Support our initiatives in education, healthcare, environment and social welfare.", "शिक्षण, आरोग्य, पर्यावरण आणि समाजकल्याणाच्या आमच्या उपक्रमांना पाठबळ द्या.")}</p>
         </div>
-        <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className={label}>{t("Full Name *", "संपूर्ण नाव *")}<input className={field} name="name" value={form.name} onChange={update} autoComplete="name" maxLength={100} required /></label>
-          <label className={label}>{t("Mobile Number *", "मोबाईल क्रमांक *")}<input className={field} name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} autoComplete="tel-national" value={form.mobile} onChange={update} required /></label>
-          <label className={label}>{t("Email (Optional)", "ई-मेल (ऐच्छिक)")}<input className={field} name="email" type="email" autoComplete="email" maxLength={254} value={form.email} onChange={update}/></label>
-          <label className={label}>{t("City / Location *", "शहर / ठिकाण *")}<input className={field} name="city" autoComplete="address-level2" maxLength={100} value={form.city} onChange={update} required/></label>
-          <label className={`${label} sm:col-span-2`}>{t("How would you like to contribute? *", "तुम्हाला कशाप्रकारे सहभागी व्हायचे आहे? *")}<select className={field} name="interest" value={form.interest} onChange={update} required><option value="" disabled>{t("Select an option", "पर्याय निवडा")}</option>{[["Volunteering","स्वयंसेवक म्हणून सहभाग"],["Educational Support","शैक्षणिक सहाय्य"],["Environmental Initiatives","पर्यावरण उपक्रम"],["Health Initiatives","आरोग्य उपक्रम"],["Collaboration","सहकार्य"],["Other","इतर"]].map(([en,mr]) => <option key={en} value={en}>{t(en,mr)}</option>)}</select></label>
-          <label className={`${label} sm:col-span-2`}>{t("Message (Optional)", "संदेश (ऐच्छिक)")}<textarea name="message" className={`${field} resize-y`} rows={3} maxLength={800} value={form.message} onChange={update}/></label>
-          <button type="submit" className="flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#07552B] px-4 py-3 text-[14px] font-bold text-white hover:bg-[#064522] focus-visible:outline-2 focus-visible:outline-offset-2 sm:col-span-2"><MessageCircle size={20}/>{t("Send on WhatsApp", "व्हॉट्सॲपवर पाठवा")}<Send size={17}/></button>
-          <p className="text-center text-[12px] leading-relaxed text-[#33443A] sm:col-span-2">{t("Your details will be shared when you press Send in WhatsApp.", "व्हॉट्सॲपमध्ये Send दाबल्यावर तुमची माहिती पाठवली जाईल.")}</p>
-          {status && <div role="status" className="text-center text-[13px] font-medium text-[#193A70] sm:col-span-2">{status === "invalid" ? t("Please complete the required fields.", "कृपया आवश्यक माहिती भरा.") : <>{t("Complete your enquiry in WhatsApp.", "व्हॉट्सॲपमध्ये संदेश पाठवा.")} <a className="font-bold underline" href={draftUrl} target="_blank" rel="noopener noreferrer">{t("Open WhatsApp again", "व्हॉट्सॲप पुन्हा उघडा")}</a></>}</div>}
-        </form>
+        <div className="grid gap-4 sm:grid-cols-[1.2fr_0.8fr]">
+          <div className="min-w-0 rounded-lg border border-[#DCE5DF] bg-[#F5F8F5] p-4">
+            <h3 className="mb-2 text-[17px] font-bold text-[#07377B]">{t("Bank Transfer Details", "बँक खात्याची माहिती")}</h3>
+            <dl className="divide-y divide-[#DCE5DF]">
+              {details.filter(([label, value]) => value || label === "IFSC Code").map(([label, value]) => <div key={label} className="py-2.5"><dt className="text-[12px] font-semibold text-[#33443A]">{label}</dt><dd className="mt-1 flex items-center justify-between gap-2"><span className="min-w-0 break-words text-[14px] font-bold text-[#172A23]">{value || t("Awaiting confirmation", "पुष्टी बाकी")}</span>{value && <button type="button" onClick={() => copy(value)} aria-label={`${t("Copy", "कॉपी करा")} ${label}`} className="shrink-0 cursor-pointer rounded border border-[#B8C5BC] bg-white px-2 py-1 text-[11px] font-semibold text-[#07552B] hover:bg-[#E5F0DF]">{t("Copy", "कॉपी")}</button>}</dd></div>)}
+            </dl>
+            <p role="status" className="mt-2 text-[12px] font-medium text-[#07552B]">{status}</p>
+          </div>
+          <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border border-[#DCE5DF] p-4 text-center">
+            <h3 className="mb-3 text-[17px] font-bold text-[#07377B]">{t("Scan & Donate", "स्कॅन करून देणगी द्या")}</h3>
+            {DONATION.qrImage && !qrError ? <img src={DONATION.qrImage} alt={t("Official donation payment QR code", "अधिकृत देणगी पेमेंट QR कोड")} loading="eager" onError={() => setQrError(true)} className="aspect-square w-full max-w-[220px] object-contain"/> : <div className="flex min-h-[150px] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[#B8C5BC] bg-[#F5F8F5] p-4 text-[#33443A]"><HeartHandshake size={32}/><p className="text-[13px] font-medium">{t("Official payment QR code not available yet.", "अधिकृत पेमेंट QR कोड अद्याप उपलब्ध नाही.")}</p></div>}
+            <p className="mt-3 text-[12px] leading-relaxed text-[#33443A]">{t("Verify the recipient name and payment details before transferring money.", "पैसे पाठवण्यापूर्वी प्राप्तकर्त्याचे नाव आणि पेमेंट माहिती तपासा.")}</p>
+          </div>
+        </div>
+        {!DONATION.ifsc && <p className="mt-4 text-[13px] font-medium text-[#805B0A]">{t("Please contact the foundation to confirm the IFSC code before making a bank transfer.", "बँक ट्रान्सफर करण्यापूर्वी IFSC कोडची खात्री करण्यासाठी संस्थेशी संपर्क साधा.")}</p>}
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#07552B] px-4 py-3 text-[14px] font-bold text-white hover:bg-[#064522] focus-visible:outline-2 focus-visible:outline-offset-2"><FaWhatsapp size={21}/>{t("Donation Enquiry on WhatsApp", "देणगीसाठी व्हॉट्सॲपवर संपर्क साधा")}<ArrowUpRight size={17}/></a>
       </section>
     </div>, document.body
   );
@@ -184,7 +199,7 @@ const ease = [0.22, 1, 0.36, 1];
    PREMIUM LIGHT UP BUTTON
 ========================================= */
 
-function MissionButton({ onClick, mobile = false }) {
+function DonateButton({ onClick, mobile = false }) {
   const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
 
@@ -286,8 +301,8 @@ function MissionButton({ onClick, mobile = false }) {
 
         <span className="relative z-10 text-center leading-tight">
           {t(
-            "Join Our Mission",
-            "आमच्यासोबत सहभागी व्हा"
+            "Donate Now",
+            "देणगी द्या"
           )}
         </span>
 
@@ -310,9 +325,9 @@ function MissionButton({ onClick, mobile = false }) {
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [missionOpen, setMissionOpen] = useState(false);
-  const closeMission = useCallback(() => setMissionOpen(false), []);
-  const openMission = () => { setMenuOpen(false); setMissionOpen(true); };
+  const [donationOpen, setDonationOpen] = useState(false);
+  const closeDonation = useCallback(() => setDonationOpen(false), []);
+  const openDonation = () => { setMenuOpen(false); setDonationOpen(true); };
   const [scrolled, setScrolled] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(80);
 
@@ -841,7 +856,7 @@ export default function Navbar() {
             className="hidden shrink-0 xl:block"
           >
 
-            <MissionButton onClick={openMission} />
+            <DonateButton onClick={openDonation} />
 
           </motion.div>
 
@@ -1203,7 +1218,7 @@ export default function Navbar() {
                 className="px-4 pb-6 pt-2 sm:px-5"
               >
 
-                <MissionButton mobile onClick={openMission} />
+                <DonateButton mobile onClick={openDonation} />
 
               </motion.div>
 
@@ -1361,7 +1376,7 @@ export default function Navbar() {
       </AnimatePresence>
 
     </header>
-    {missionOpen && <MissionForm onClose={closeMission} />}
+    {donationOpen && <DonationPopup onClose={closeDonation} />}
     </>
   );
 }
