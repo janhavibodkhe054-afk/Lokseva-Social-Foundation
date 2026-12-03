@@ -79,7 +79,7 @@ const DONATION = {
   branch: "Bavdhan, Pune",
   ifsc: "", // Add verified IFSC code
   upiId: "", // Add verified foundation UPI ID
-  qrImage: "", // Set to "/donation-qr.png" after adding official QR to public/
+  qrImage: "qr.png", // Set to "/donation-qr.png" after adding official QR to public/
 };
 
 function DonationPopup({ onClose }) {
