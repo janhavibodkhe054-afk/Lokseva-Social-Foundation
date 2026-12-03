@@ -1,0 +1,1367 @@
+import React, {
+  useEffect,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
+
+import { createPortal } from "react-dom";
+
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+} from "framer-motion";
+
+import {
+  Link,
+  useLocation,
+} from "react-router-dom";
+
+import {
+  Phone,
+  Mail,
+  Clock3,
+  MapPin,
+  ArrowUpRight,
+  HeartHandshake,
+  ChevronRight,
+  House,
+  UsersRound,
+  HandHeart,
+  Target,
+  Images,
+  MessageCircle,
+  X,
+  Send,
+} from "lucide-react";
+
+import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
+
+import { useLanguage } from "../context/LanguageContext";
+
+/* =========================================
+   CONFIGURATION
+========================================= */
+
+const LOGO = "/logo.jpeg";
+const PHONE = "+917277385385";
+const EMAIL = "loksevasocialfoundation@gmail.com";
+const WHATSAPP_NUMBER = PHONE.replace(/\D/g, "");
+
+// Replace the generic Facebook and Instagram URLs with official profile links.
+const SOCIAL_LINKS = [
+  { name: "Facebook", icon: FaFacebookF, url: "https://www.facebook.com/", color: "#1877F2" },
+  { name: "Instagram", icon: FaInstagram, url: "https://www.instagram.com/", color: "#C13584" },
+  { name: "WhatsApp", icon: FaWhatsapp, url: `https://wa.me/${WHATSAPP_NUMBER}`, color: "#087F5B" },
+];
+
+function SocialLinks({ dark = false }) {
+  const { t } = useLanguage();
+  return (
+    <div className="flex shrink-0 flex-wrap items-center gap-2" aria-label={t("Social media", "सोशल मीडिया")}>
+      {SOCIAL_LINKS.map(({ name, icon: Icon, url, color }) => (
+        <a key={name} href={url} target="_blank" rel="noopener noreferrer"
+          aria-label={name} title={name}
+          style={{ backgroundColor: color }}
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 ${dark ? "focus-visible:outline-white" : "focus-visible:outline-[#07377B]"}`}>
+          <Icon size={17} color="#FFFFFF" aria-hidden="true" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function MissionForm({ onClose }) {
+  const { t, language } = useLanguage();
+  const dialogRef = useRef(null);
+  const [form, setForm] = useState({ name: "", mobile: "", email: "", city: "", interest: "", message: "" });
+  const [status, setStatus] = useState("");
+  const [draftUrl, setDraftUrl] = useState("");
+  const closeRef = useRef(null);
+  useEffect(() => {
+    const old = document.body.style.overflow;
+    const previous = document.activeElement;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const keydown = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab") {
+        const items = Array.from(dialogRef.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]') || []);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !dialogRef.current?.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener("keydown", keydown);
+    return () => { document.body.style.overflow = old; document.removeEventListener("keydown", keydown); if (previous?.isConnected) previous.focus(); else document.querySelector('[aria-label="Open menu"], [aria-label="मेनू उघडा"]')?.focus(); };
+  }, [onClose]);
+  const update = (e) => {
+    const { name, value } = e.target;
+    setStatus(""); setDraftUrl("");
+    setForm(prev => ({ ...prev, [name]: name === "mobile" ? value.replace(/\D/g, "").slice(0, 10) : value }));
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !/^[0-9]{10}$/.test(form.mobile) || !form.city.trim() || !form.interest) { setStatus("invalid"); return; }
+    const message = ["*JOIN OUR MISSION*", "Lokseva Social Foundation", "", `*Name:* ${form.name.trim()}`, `*Mobile:* +91 ${form.mobile}`, `*Email:* ${form.email.trim() || "Not provided"}`, `*City:* ${form.city.trim()}`, `*Interested In:* ${form.interest}`, `*Message:* ${form.message.trim() || "Not provided"}`].join("\n");
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    setDraftUrl(url); setStatus("draft");
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+  const field = "mt-1.5 min-h-[44px] w-full min-w-0 rounded-md border border-[#B8C5BC] bg-white px-3 py-2.5 text-[16px] text-[#172A23] placeholder:text-[#535E59] outline-none focus:border-[#07552B] focus:ring-2 focus:ring-[#07552B]/20 sm:text-[14px]";
+  const label = "block min-w-0 text-[13px] font-semibold text-[#193A70]";
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/65 p-3 sm:p-5" onClick={onClose}>
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="mission-title" lang={language} onClick={e => e.stopPropagation()}
+        className={`relative max-h-[calc(100dvh-24px)] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-xl bg-white p-5 shadow-2xl sm:p-7 ${language === "mr" ? "font-marathi" : "font-inter"}`}>
+        <div className="absolute inset-x-0 top-0 flex h-1"><span className="flex-1 bg-[#F59E0B]"/><span className="flex-1 bg-[#07377B]"/><span className="flex-1 bg-[#07552B]"/></div>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t("Close form", "फॉर्म बंद करा")} className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#EDF2EF] text-[#172A23] hover:bg-[#DCE8DF] focus-visible:outline-2"><X size={22}/></button>
+        <div className="mb-5 pr-10">
+          <HeartHandshake size={30} className="mb-2 text-[#07552B]" aria-hidden="true"/>
+          <h2 id="mission-title" className="text-[25px] font-extrabold leading-[1.4] text-[#07377B] sm:text-[30px]">{t("Join Our Mission", "आमच्यासोबत सहभागी व्हा")}</h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#33443A]">{t("Share your details to get involved with our foundation.", "संस्थेच्या कार्यात सहभागी होण्यासाठी तुमची माहिती द्या.")}</p>
+        </div>
+        <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className={label}>{t("Full Name *", "संपूर्ण नाव *")}<input className={field} name="name" value={form.name} onChange={update} autoComplete="name" maxLength={100} required /></label>
+          <label className={label}>{t("Mobile Number *", "मोबाईल क्रमांक *")}<input className={field} name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} autoComplete="tel-national" value={form.mobile} onChange={update} required /></label>
+          <label className={label}>{t("Email (Optional)", "ई-मेल (ऐच्छिक)")}<input className={field} name="email" type="email" autoComplete="email" maxLength={254} value={form.email} onChange={update}/></label>
+          <label className={label}>{t("City / Location *", "शहर / ठिकाण *")}<input className={field} name="city" autoComplete="address-level2" maxLength={100} value={form.city} onChange={update} required/></label>
+          <label className={`${label} sm:col-span-2`}>{t("How would you like to contribute? *", "तुम्हाला कशाप्रकारे सहभागी व्हायचे आहे? *")}<select className={field} name="interest" value={form.interest} onChange={update} required><option value="" disabled>{t("Select an option", "पर्याय निवडा")}</option>{[["Volunteering","स्वयंसेवक म्हणून सहभाग"],["Educational Support","शैक्षणिक सहाय्य"],["Environmental Initiatives","पर्यावरण उपक्रम"],["Health Initiatives","आरोग्य उपक्रम"],["Collaboration","सहकार्य"],["Other","इतर"]].map(([en,mr]) => <option key={en} value={en}>{t(en,mr)}</option>)}</select></label>
+          <label className={`${label} sm:col-span-2`}>{t("Message (Optional)", "संदेश (ऐच्छिक)")}<textarea name="message" className={`${field} resize-y`} rows={3} maxLength={800} value={form.message} onChange={update}/></label>
+          <button type="submit" className="flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#07552B] px-4 py-3 text-[14px] font-bold text-white hover:bg-[#064522] focus-visible:outline-2 focus-visible:outline-offset-2 sm:col-span-2"><MessageCircle size={20}/>{t("Send on WhatsApp", "व्हॉट्सॲपवर पाठवा")}<Send size={17}/></button>
+          <p className="text-center text-[12px] leading-relaxed text-[#33443A] sm:col-span-2">{t("Your details will be shared when you press Send in WhatsApp.", "व्हॉट्सॲपमध्ये Send दाबल्यावर तुमची माहिती पाठवली जाईल.")}</p>
+          {status && <div role="status" className="text-center text-[13px] font-medium text-[#193A70] sm:col-span-2">{status === "invalid" ? t("Please complete the required fields.", "कृपया आवश्यक माहिती भरा.") : <>{t("Complete your enquiry in WhatsApp.", "व्हॉट्सॲपमध्ये संदेश पाठवा.")} <a className="font-bold underline" href={draftUrl} target="_blank" rel="noopener noreferrer">{t("Open WhatsApp again", "व्हॉट्सॲप पुन्हा उघडा")}</a></>}</div>}
+        </form>
+      </section>
+    </div>, document.body
+  );
+}
+
+const navigation = [
+  {
+    name: "Home",
+    marathi: "मुख्यपृष्ठ",
+    path: "/",
+    icon: House,
+  },
+  {
+    name: "About Us",
+    marathi: "आमच्याविषयी",
+    path: "/about",
+    icon: UsersRound,
+  },
+  {
+    name: "Our Initiatives",
+    marathi: "आमचे उपक्रम",
+    path: "/initiatives",
+    icon: HandHeart,
+  },
+  {
+    name: "Future Projects",
+    marathi: "भावी प्रकल्प",
+    path: "/future-projects",
+    icon: Target,
+  },
+  {
+    name: "Gallery",
+    marathi: "छायाचित्रे",
+    path: "/gallery",
+    icon: Images,
+  },
+  {
+    name: "Contact Us",
+    marathi: "संपर्क",
+    path: "/contact",
+    icon: MessageCircle,
+  },
+];
+
+const ease = [0.22, 1, 0.36, 1];
+
+/* =========================================
+   PREMIUM LIGHT UP BUTTON
+========================================= */
+
+function MissionButton({ onClick, mobile = false }) {
+  const { t } = useLanguage();
+  const reduceMotion = useReducedMotion();
+
+  const handlePointerMove = (event) => {
+    if (reduceMotion) return;
+
+    const rect =
+      event.currentTarget.getBoundingClientRect();
+
+    event.currentTarget.style.setProperty(
+      "--mouse-x",
+      `${event.clientX - rect.left}px`
+    );
+
+    event.currentTarget.style.setProperty(
+      "--mouse-y",
+      `${event.clientY - rect.top}px`
+    );
+  };
+
+  return (
+    <motion.div
+      whileHover={
+        reduceMotion
+          ? {}
+          : { y: -3, scale: 1.025 }
+      }
+      whileTap={
+        reduceMotion
+          ? {}
+          : { scale: 0.96 }
+      }
+      transition={{
+        type: "spring",
+        stiffness: 350,
+        damping: 20,
+      }}
+      className={mobile ? "w-full" : "shrink-0"}
+    >
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={onClick}
+        onPointerMove={handlePointerMove}
+        style={{
+          "--mouse-x": "50%",
+          "--mouse-y": "50%",
+        }}
+        className={`group relative isolate flex cursor-pointer items-center justify-center gap-2.5 overflow-hidden rounded-[6px] border border-white/20 bg-linear-to-r from-[#063B24] via-[#07552B] to-[#218448] font-bold text-white shadow-[0_4px_18px_rgba(7,85,43,0.22)] transition-shadow duration-500 hover:shadow-[0_0_28px_rgba(33,132,72,0.55),0_10px_25px_rgba(7,85,43,0.25)] ${
+          mobile
+            ? "w-full px-4 py-[16px] text-[15px]"
+            : "px-5 py-[15px] text-[14px] 2xl:px-6"
+        }`}
+      >
+
+        {/* Cursor Following Light */}
+
+        <span
+          aria-hidden="true"
+          style={{
+            background:
+              "radial-gradient(110px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.55), transparent 85%)",
+          }}
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        />
+
+        {/* Automatic Shine */}
+
+        {!reduceMotion && (
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: "-180%" }}
+            animate={{ x: "430%" }}
+            transition={{
+              duration: 1.25,
+              repeat: Infinity,
+              repeatDelay: 3.5,
+              ease: "easeInOut",
+            }}
+            className="pointer-events-none absolute inset-y-0 left-0 w-[40%] skew-x-[-25deg] bg-linear-to-r from-transparent via-white/40 to-transparent"
+          />
+        )}
+
+        {/* Golden Edge Light */}
+
+        <span className="pointer-events-none absolute inset-x-4 top-0 h-px bg-linear-to-r from-transparent via-[#FBBF24] to-transparent" />
+
+        {/* Hover Shine */}
+
+        <span className="pointer-events-none absolute inset-y-0 -left-full w-[60%] skew-x-[-25deg] bg-white/15 transition-all duration-700 group-hover:left-[140%]" />
+
+        {/* Animated Heart Icon */}
+
+        <HeartHandshake
+          size={20}
+          strokeWidth={1.9}
+          className="relative z-10 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
+        />
+
+        <span className="relative z-10 text-center leading-tight">
+          {t(
+            "Join Our Mission",
+            "आमच्यासोबत सहभागी व्हा"
+          )}
+        </span>
+
+        {/* Golden Animated Arrow */}
+
+        <ArrowUpRight
+          size={18}
+          strokeWidth={2}
+          className="relative z-10 shrink-0 text-[#FBBF24] transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
+        />
+
+      </button>
+    </motion.div>
+  );
+}
+
+/* =========================================
+   MAIN NAVBAR
+========================================= */
+
+export default function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [missionOpen, setMissionOpen] = useState(false);
+  const closeMission = useCallback(() => setMissionOpen(false), []);
+  const openMission = () => { setMenuOpen(false); setMissionOpen(true); };
+  const [scrolled, setScrolled] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(80);
+
+  const { pathname } = useLocation();
+  const { t, language } = useLanguage();
+
+  const reduceMotion = useReducedMotion();
+
+  const headerRef = useRef(null);
+  const menuButtonRef = useRef(null);
+
+  const duration = reduceMotion ? 0 : 0.4;
+
+  /* =========================================
+     SCROLL EFFECT
+  ========================================= */
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+    };
+
+    handleScroll();
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener(
+        "scroll",
+        handleScroll
+      );
+    };
+  }, []);
+
+  /* =========================================
+     DYNAMIC HEADER HEIGHT
+  ========================================= */
+
+  useEffect(() => {
+    const header = headerRef.current;
+
+    if (!header) return;
+
+    const updateHeight = () => {
+      setHeaderHeight(
+        header.getBoundingClientRect().height
+      );
+    };
+
+    updateHeight();
+
+    const observer = new ResizeObserver(updateHeight);
+
+    observer.observe(header);
+
+    return () => observer.disconnect();
+  }, []);
+
+  /* =========================================
+     CLOSE MENU ON PAGE CHANGE
+  ========================================= */
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  /* =========================================
+     MOBILE SCROLL LOCK & ESCAPE
+  ========================================= */
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const previousOverflow =
+      document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth >= 1280) {
+        setMenuOpen(false);
+      }
+    };
+
+    window.addEventListener(
+      "keydown",
+      handleEscape
+    );
+
+    window.addEventListener(
+      "resize",
+      handleResize
+    );
+
+    return () => {
+      document.body.style.overflow =
+        previousOverflow;
+
+      window.removeEventListener(
+        "keydown",
+        handleEscape
+      );
+
+      window.removeEventListener(
+        "resize",
+        handleResize
+      );
+    };
+  }, [menuOpen]);
+
+  /* =========================================
+     MOBILE ANIMATION VARIANTS
+  ========================================= */
+
+  const menuVariants = {
+    hidden: {
+      opacity: 0,
+    },
+
+    visible: {
+      opacity: 1,
+      transition: {
+        delayChildren: reduceMotion ? 0 : 0.12,
+        staggerChildren: reduceMotion ? 0 : 0.065,
+      },
+    },
+
+    exit: {
+      opacity: 0,
+      transition: {
+        duration: reduceMotion ? 0 : 0.18,
+      },
+    },
+  };
+
+  const linkVariants = {
+    hidden: {
+      opacity: 0,
+      x: reduceMotion ? 0 : 35,
+    },
+
+    visible: {
+      opacity: 1,
+      x: 0,
+      transition: {
+        duration,
+        ease,
+      },
+    },
+
+    exit: {
+      opacity: 0,
+      x: reduceMotion ? 0 : 15,
+    },
+  };
+
+  return (
+    <>
+    <header
+      ref={headerRef}
+      className={`sticky top-0 z-[70] w-full transition-shadow duration-500 ${
+        scrolled
+          ? "shadow-[0_6px_30px_rgba(7,55,123,0.09)]"
+          : "shadow-none"
+      }`}
+    >
+
+      {/* =========================================
+          TRANSPARENT BLACK TOP BAR
+      ========================================= */}
+
+      <motion.div
+        initial={false}
+        animate={{
+          height: scrolled ? 0 : "auto",
+          opacity: scrolled ? 0 : 1,
+        }}
+        transition={{
+          duration,
+          ease,
+        }}
+        inert={scrolled}
+        className="hidden overflow-hidden bg-black/80 text-white backdrop-blur-xl md:block"
+      >
+
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-5 px-6 py-[10px] lg:px-10 2xl:px-14">
+
+          {/* Left Contact Information */}
+
+          <div className="flex items-center gap-6">
+
+            <motion.a
+              href={`tel:${PHONE}`}
+              whileHover={
+                reduceMotion ? {} : { y: -1 }
+              }
+              className="group flex items-center gap-2 text-[12px] font-medium text-white transition-colors duration-300 hover:text-[#FBBF24]"
+            >
+              <Phone
+                size={13}
+                className="text-[#F59E0B] transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110"
+              />
+
+              +91 72773 85385
+
+            </motion.a>
+
+            <span className="hidden h-3 w-px bg-white/20 lg:block" />
+
+            <motion.a
+              href={`mailto:${EMAIL}`}
+              whileHover={
+                reduceMotion ? {} : { y: -1 }
+              }
+              className="group hidden items-center gap-2 text-[12px] font-medium text-white transition-colors duration-300 hover:text-[#FBBF24] lg:flex"
+            >
+              <Mail
+                size={14}
+                className="text-[#F59E0B] transition-transform duration-300 group-hover:-translate-y-0.5"
+              />
+
+              {EMAIL}
+
+            </motion.a>
+
+          </div>
+
+          {/* Right Contact Information */}
+
+          <div className="flex items-center gap-6">
+
+            <div className="hidden items-center gap-2 text-[12px] text-white xl:flex">
+
+              <MapPin
+                size={14}
+                className="text-[#F59E0B]"
+              />
+
+              {t("Katraj, Pune", "कात्रज, पुणे")}
+
+            </div>
+
+            <span className="hidden h-3 w-px bg-white/20 xl:block" />
+
+            <div className="flex items-center gap-2 text-[12px] text-white">
+
+              <Clock3
+                size={14}
+                className="text-[#F59E0B]"
+              />
+
+              {t(
+                "Mon – Sat: 10 AM – 6 PM",
+                "सोम – शनि: सकाळी १० ते सायं. ६"
+              )}
+
+            </div>
+
+            <SocialLinks dark />
+
+          </div>
+
+        </div>
+
+      </motion.div>
+
+      {/* =========================================
+          MAIN NAVIGATION BAR
+      ========================================= */}
+
+      <nav
+        aria-label={t(
+          "Main navigation",
+          "मुख्य नेव्हिगेशन"
+        )}
+        className="relative z-50 border-b border-[#07377B]/[0.06] bg-white backdrop-blur-xl"
+      >
+
+        <div
+          className={`mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 transition-all duration-500 sm:gap-4 sm:px-6 lg:px-8 2xl:px-14 ${
+            scrolled
+              ? "h-[68px] lg:h-[76px]"
+              : "h-[78px] lg:h-[90px]"
+          }`}
+        >
+
+          {/* =========================================
+              LOGO & FOUNDATION NAME
+          ========================================= */}
+
+          <Link
+            to="/"
+            onClick={() => setMenuOpen(false)}
+            aria-label={t(
+              "Lokseva Social Foundation",
+              "लोकसेवा सोशल फाउंडेशन"
+            )}
+            className="group flex min-w-0 items-center gap-2 sm:gap-3"
+          >
+
+            {/* Animated Logo */}
+
+            <motion.div
+              initial={{
+                opacity: 0,
+                scale: reduceMotion ? 1 : 0.8,
+              }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+              }}
+              whileHover={
+                reduceMotion
+                  ? {}
+                  : {
+                      scale: 1.1,
+                      rotate: -5,
+                    }
+              }
+              transition={{
+                type: "spring",
+                stiffness: 260,
+                damping: 18,
+              }}
+              className="h-[44px] w-[44px] shrink-0 min-[380px]:h-[52px] min-[380px]:w-[52px] sm:h-[65px] sm:w-[65px]"
+            >
+
+              <img
+                src={LOGO}
+                alt="Lokseva Social Foundation Logo"
+                className="h-full w-full object-contain"
+              />
+
+            </motion.div>
+
+            {/* Minimal Brand Typography */}
+
+            <motion.div
+              initial={{
+                opacity: 0,
+                x: reduceMotion ? 0 : -12,
+              }}
+              animate={{
+                opacity: 1,
+                x: 0,
+              }}
+              transition={{
+                duration,
+                delay: reduceMotion ? 0 : 0.1,
+                ease,
+              }}
+              className="flex min-w-0 flex-col"
+            >
+
+              <span
+                className={`text-[18px] font-extrabold leading-tight tracking-[-0.5px] text-[#07377B] transition-colors duration-300 group-hover:text-[#07552B] min-[380px]:text-[21px] sm:text-[26px] ${
+                  language === "mr"
+                    ? "font-marathi"
+                    : "font-poppins"
+                }`}
+              >
+
+                {t("LOKSEVA", "लोकसेवा")}
+
+              </span>
+
+              <span
+                className={`mt-[3px] whitespace-nowrap text-[7px] font-semibold uppercase leading-tight tracking-[1px] text-[#26352E] min-[380px]:text-[8px] sm:text-[10px] sm:tracking-[1.8px] ${
+                  language === "mr"
+                    ? "font-marathi"
+                    : ""
+                }`}
+              >
+
+                {t(
+                  "Social Foundation",
+                  "सोशल फाउंडेशन"
+                )}
+
+              </span>
+
+            </motion.div>
+
+          </Link>
+
+          {/* =========================================
+              DESKTOP NAVIGATION LINKS
+          ========================================= */}
+
+          <div className="hidden items-center gap-4 xl:flex 2xl:gap-7">
+
+            {navigation.map((item, index) => {
+              const active =
+                pathname === item.path;
+
+              const label = t(
+                item.name,
+                item.marathi
+              );
+
+              return (
+                <motion.div
+                  key={item.path}
+                  initial={{
+                    opacity: 0,
+                    y: reduceMotion ? 0 : -10,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                  }}
+                  transition={{
+                    duration,
+                    delay: reduceMotion
+                      ? 0
+                      : 0.1 + index * 0.055,
+                    ease,
+                  }}
+                  whileTap={
+                    reduceMotion
+                      ? {}
+                      : { scale: 0.96 }
+                  }
+                >
+
+                  <Link
+                    to={item.path}
+                    aria-current={
+                      active ? "page" : undefined
+                    }
+                    className={`group relative isolate flex items-center whitespace-nowrap py-3 text-[15px] font-semibold tracking-[-0.25px] transition-colors duration-300 2xl:text-[17px] ${
+                      language === "mr"
+                        ? "font-marathi"
+                        : ""
+                    } ${
+                      active
+                        ? "text-[#07377B]"
+                        : "text-[#252525] hover:text-[#07377B]"
+                    }`}
+                  >
+
+                    {/* Text Rolling Animation */}
+
+                    <span className="relative block overflow-hidden">
+
+                      <span className="block transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-full">
+
+                        {label}
+
+                      </span>
+
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-full block text-[#07377B] transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-full"
+                      >
+
+                        {label}
+
+                      </span>
+
+                    </span>
+
+                    {/* Hover Background */}
+
+                    <span className="pointer-events-none absolute -inset-x-2 inset-y-1 -z-10 scale-90 rounded-lg bg-[#07377B]/[0.045] opacity-0 transition-all duration-300 group-hover:scale-100 group-hover:opacity-100" />
+
+                    {/* Saffron Active Indicator */}
+
+                    {active && (
+                      <motion.span
+                        layoutId="lokseva-active-nav"
+                        transition={
+                          reduceMotion
+                            ? { duration: 0 }
+                            : {
+                                type: "spring",
+                                stiffness: 380,
+                                damping: 32,
+                              }
+                        }
+                        className="absolute inset-x-0 bottom-0 h-[2.5px] rounded-full bg-[#F59E0B]"
+                      />
+                    )}
+
+                    {/* Animated Hover Underline */}
+
+                    {!active && (
+                      <span className="absolute bottom-0 left-1/2 h-[2px] w-0 -translate-x-1/2 rounded-full bg-[#F59E0B] transition-all duration-300 group-hover:w-full" />
+                    )}
+
+                  </Link>
+
+                </motion.div>
+              );
+            })}
+
+          </div>
+
+          {/* =========================================
+              DESKTOP LIGHT UP BUTTON
+          ========================================= */}
+
+          <motion.div
+            initial={{
+              opacity: 0,
+              x: reduceMotion ? 0 : 15,
+            }}
+            animate={{
+              opacity: 1,
+              x: 0,
+            }}
+            transition={{
+              duration,
+              delay: reduceMotion ? 0 : 0.4,
+              ease,
+            }}
+            className="hidden shrink-0 xl:block"
+          >
+
+            <MissionButton onClick={openMission} />
+
+          </motion.div>
+
+          {/* =========================================
+              MOBILE NAVIGATION BUTTONS
+          ========================================= */}
+
+          <div className="flex shrink-0 items-center gap-2 xl:hidden">
+
+            {/* Animated Call Button */}
+
+            <motion.a
+              href={`tel:${PHONE}`}
+              aria-label={t(
+                "Call foundation",
+                "संस्थेला फोन करा"
+              )}
+              whileTap={
+                reduceMotion
+                  ? {}
+                  : { scale: 0.9 }
+              }
+              whileHover={
+                reduceMotion
+                  ? {}
+                  : { rotate: -8 }
+              }
+              className="group relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-[#07377B]/10 bg-[#EFF5FC] text-[#07377B] transition-all duration-300 hover:border-[#07377B] hover:bg-[#07377B] hover:text-white hover:shadow-[0_0_18px_rgba(7,55,123,0.25)] sm:h-11 sm:w-11"
+            >
+
+              <Phone
+                size={18}
+                strokeWidth={1.8}
+                className="transition-transform duration-300 group-hover:scale-110"
+              />
+
+            </motion.a>
+
+            {/* Animated Hamburger */}
+
+            <motion.button
+              ref={menuButtonRef}
+              type="button"
+              aria-label={
+                menuOpen
+                  ? t("Close menu", "मेनू बंद करा")
+                  : t("Open menu", "मेनू उघडा")
+              }
+              aria-expanded={menuOpen}
+              aria-controls={
+                menuOpen
+                  ? "mobile-navigation"
+                  : undefined
+              }
+              onClick={() =>
+                setMenuOpen((prev) => !prev)
+              }
+              whileTap={
+                reduceMotion
+                  ? {}
+                  : { scale: 0.9 }
+              }
+              className={`relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-[7px] text-white transition-all duration-500 sm:h-11 sm:w-11 ${
+                menuOpen
+                  ? "bg-[#07552B] shadow-[0_0_18px_rgba(7,85,43,0.3)]"
+                  : "bg-[#07377B] hover:bg-[#07552B]"
+              }`}
+            >
+
+              {/* Golden Top Light */}
+
+              <span className="absolute inset-x-2 top-0 h-px bg-linear-to-r from-transparent via-[#FBBF24] to-transparent" />
+
+              <div className="relative h-6 w-6">
+
+                <motion.span
+                  animate={{
+                    rotate: menuOpen ? 45 : 0,
+                    y: menuOpen ? 7 : 0,
+                    width: "22px",
+                  }}
+                  transition={{
+                    duration:
+                      reduceMotion ? 0 : 0.3,
+                    ease,
+                  }}
+                  className="absolute left-[1px] top-[4px] h-[2px] rounded-full bg-white"
+                />
+
+                <motion.span
+                  animate={{
+                    opacity: menuOpen ? 0 : 1,
+                    x: menuOpen ? -10 : 0,
+                  }}
+                  transition={{
+                    duration:
+                      reduceMotion ? 0 : 0.2,
+                  }}
+                  className="absolute left-[1px] top-[11px] h-[2px] w-[22px] rounded-full bg-white"
+                />
+
+                <motion.span
+                  animate={{
+                    rotate: menuOpen ? -45 : 0,
+                    y: menuOpen ? -7 : 0,
+                    width: menuOpen
+                      ? "22px"
+                      : "15px",
+                  }}
+                  transition={{
+                    duration:
+                      reduceMotion ? 0 : 0.3,
+                    ease,
+                  }}
+                  className="absolute left-[1px] top-[18px] h-[2px] rounded-full bg-white"
+                />
+
+              </div>
+
+            </motion.button>
+
+          </div>
+
+        </div>
+
+      </nav>
+
+      {/* =========================================
+          ANIMATED MOBILE MENU
+      ========================================= */}
+
+      <AnimatePresence>
+
+        {menuOpen && (
+          <motion.div
+            key="mobile-navigation-wrapper"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{
+              duration:
+                reduceMotion ? 0 : 0.25,
+            }}
+            className="absolute inset-x-0 top-full z-40 xl:hidden"
+          >
+
+            {/* Dark Backdrop */}
+
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setMenuOpen(false);
+                menuButtonRef.current?.focus();
+              }}
+              className="fixed inset-0 bg-black/45 backdrop-blur-sm"
+            />
+
+            {/* Mobile Menu Panel */}
+
+            <motion.aside
+              id="mobile-navigation"
+              aria-label={t(
+                "Mobile navigation",
+                "मोबाइल नेव्हिगेशन"
+              )}
+              initial={{
+                opacity: 0,
+                x: reduceMotion ? 0 : "100%",
+              }}
+              animate={{
+                opacity: 1,
+                x: 0,
+              }}
+              exit={{
+                opacity: 0,
+                x: reduceMotion ? 0 : "100%",
+              }}
+              transition={{
+                duration,
+                ease,
+              }}
+              style={{
+                height: `calc(100dvh - ${headerHeight}px)`,
+              }}
+              className="absolute right-0 top-0 flex w-full max-w-[430px] flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl"
+            >
+
+              {/* Animated Brand Colour Strip */}
+
+              <motion.div
+                initial={{
+                  scaleX: reduceMotion ? 1 : 0,
+                }}
+                animate={{
+                  scaleX: 1,
+                }}
+                transition={{
+                  duration,
+                  ease,
+                }}
+                className="flex h-[3px] shrink-0 origin-left"
+              >
+
+                <span className="flex-1 bg-[#F59E0B]" />
+
+                <span className="flex-1 bg-[#07377B]" />
+
+                <span className="flex-1 bg-[#07552B]" />
+
+              </motion.div>
+
+              {/* =========================================
+                  DIRECT MOBILE NAVIGATION
+              ========================================= */}
+
+              <motion.div
+                variants={menuVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="flex flex-col gap-2 px-4 pb-4 pt-5 sm:px-5"
+              >
+
+                {navigation.map((item, index) => {
+                  const active =
+                    pathname === item.path;
+
+                  const Icon = item.icon;
+
+                  return (
+                    <motion.div
+                      key={item.path}
+                      variants={linkVariants}
+                      whileTap={
+                        reduceMotion
+                          ? {}
+                          : { scale: 0.97 }
+                      }
+                    >
+
+                      <Link
+                        to={item.path}
+                        onClick={() =>
+                          setMenuOpen(false)
+                        }
+                        aria-current={
+                          active
+                            ? "page"
+                            : undefined
+                        }
+                        className={`group relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border px-3.5 py-[13px] transition-all duration-300 ${
+                          active
+                            ? "border-[#07377B]/15 bg-[#EFF5FC] text-[#07377B]"
+                            : "border-transparent bg-[#F7F8FA] text-[#172A23] hover:border-[#07377B]/15 hover:bg-[#EFF5FC] hover:text-[#07377B]"
+                        }`}
+                      >
+
+                        {/* Saffron Active Line */}
+
+                        {active && (
+                          <motion.span
+                            layoutId="mobile-active-line"
+                            className="absolute bottom-3 left-0 top-3 w-[3px] rounded-full bg-[#F59E0B]"
+                          />
+                        )}
+
+                        <div className="flex min-w-0 items-center gap-3.5">
+
+                          {/* Animated Icon Box */}
+
+                          <span
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-all duration-300 group-hover:scale-105 ${
+                              active
+                                ? "bg-[#07377B] text-white shadow-[0_3px_12px_rgba(7,55,123,0.18)]"
+                                : "bg-white text-[#26352E] group-hover:bg-[#07377B] group-hover:text-white"
+                            }`}
+                          >
+
+                            <Icon
+                              size={19}
+                              strokeWidth={1.8}
+                            />
+
+                          </span>
+
+                          {/* Navigation Label */}
+
+                          <span
+                            className={`text-[16px] font-bold ${
+                              language === "mr"
+                                ? "font-marathi"
+                                : ""
+                            }`}
+                          >
+
+                            {t(
+                              item.name,
+                              item.marathi
+                            )}
+
+                          </span>
+
+                        </div>
+
+                        {/* Right Side Arrow */}
+
+                        <div className="flex shrink-0 items-center gap-2">
+
+                          <span className="text-[10px] font-semibold text-[#07377B]">
+
+                            {String(
+                              index + 1
+                            ).padStart(2, "0")}
+
+                          </span>
+
+                          <ChevronRight
+                            size={17}
+                            strokeWidth={1.8}
+                            className={`transition-transform duration-300 group-hover:translate-x-1 ${
+                              active
+                                ? "text-[#F59E0B]"
+                                : "text-[#07377B]"
+                            }`}
+                          />
+
+                        </div>
+
+                      </Link>
+
+                    </motion.div>
+                  );
+                })}
+
+              </motion.div>
+
+              {/* =========================================
+                  MOBILE LIGHT UP BUTTON
+              ========================================= */}
+
+              <motion.div
+                initial={{
+                  opacity: 0,
+                  y: reduceMotion ? 0 : 15,
+                }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                transition={{
+                  duration,
+                  delay:
+                    reduceMotion ? 0 : 0.4,
+                  ease,
+                }}
+                className="px-4 pb-6 pt-2 sm:px-5"
+              >
+
+                <MissionButton mobile onClick={openMission} />
+
+              </motion.div>
+
+              {/* =========================================
+                  MOBILE CONTACT INFORMATION
+              ========================================= */}
+
+              <motion.div
+                initial={{
+                  opacity: 0,
+                  y: reduceMotion ? 0 : 15,
+                }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                transition={{
+                  duration,
+                  delay:
+                    reduceMotion ? 0 : 0.48,
+                  ease,
+                }}
+                className="mt-auto border-t border-[#07377B]/[0.07] bg-[#F5F8FC] px-6 py-6"
+              >
+
+                <span className="text-[10px] font-bold uppercase tracking-[2px] text-[#07377B]">
+
+                  {t(
+                    "Connect With Us",
+                    "आमच्याशी संपर्क साधा"
+                  )}
+
+                </span>
+
+                {/* Quick Contact Buttons */}
+
+                <div className="mt-4 grid grid-cols-2 gap-3">
+
+                  <motion.a
+                    href={`tel:${PHONE}`}
+                    whileTap={
+                      reduceMotion
+                        ? {}
+                        : { scale: 0.96 }
+                    }
+                    className="group flex items-center justify-center gap-2 rounded-lg border border-[#07552B]/10 bg-white px-3 py-3 text-[13px] font-semibold text-[#07552B] transition-all duration-300 hover:border-[#07552B] hover:bg-[#07552B] hover:text-white hover:shadow-[0_4px_15px_rgba(7,85,43,0.15)]"
+                  >
+
+                    <Phone
+                      size={16}
+                      className="transition-transform duration-300 group-hover:rotate-12"
+                    />
+
+                    {t("Call Us", "फोन करा")}
+
+                  </motion.a>
+
+                  <motion.a
+                    href={`mailto:${EMAIL}`}
+                    whileTap={
+                      reduceMotion
+                        ? {}
+                        : { scale: 0.96 }
+                    }
+                    className="group flex items-center justify-center gap-2 rounded-lg border border-[#07377B]/10 bg-white px-3 py-3 text-[13px] font-semibold text-[#07377B] transition-all duration-300 hover:border-[#07377B] hover:bg-[#07377B] hover:text-white hover:shadow-[0_4px_15px_rgba(7,55,123,0.15)]"
+                  >
+
+                    <Mail
+                      size={16}
+                      className="transition-transform duration-300 group-hover:-translate-y-0.5"
+                    />
+
+                    {t("Email Us", "ईमेल करा")}
+
+                  </motion.a>
+
+                </div>
+
+                <div className="mt-5">
+                  <p className="mb-2 text-[13px] font-bold text-[#07377B]">{t("Follow & Connect", "आमच्याशी जोडले जा")}</p>
+                  <SocialLinks />
+                </div>
+
+                {/* Contact Details */}
+
+                <div className="mt-5 flex flex-col gap-3.5">
+
+                  <a
+                    href={`tel:${PHONE}`}
+                    className="flex items-center gap-3 text-[13px] font-semibold text-[#333333] transition-colors hover:text-[#07552B]"
+                  >
+
+                    <Phone
+                      size={15}
+                      className="shrink-0 text-[#07552B]"
+                    />
+
+                    +91 72773 85385
+
+                  </a>
+
+                  <a
+                    href={`mailto:${EMAIL}`}
+                    className="flex min-w-0 items-center gap-3 text-[12px] text-[#26352E] transition-colors hover:text-[#07377B]"
+                  >
+
+                    <Mail
+                      size={15}
+                      className="shrink-0 text-[#07377B]"
+                    />
+
+                    <span className="break-all">
+                      {EMAIL}
+                    </span>
+
+                  </a>
+
+                  <div className="flex items-center gap-3 text-[12px] text-[#26352E]">
+
+                    <MapPin
+                      size={15}
+                      className="shrink-0 text-[#07552B]"
+                    />
+
+                    {t(
+                      "Katraj, Pune, Maharashtra",
+                      "कात्रज, पुणे, महाराष्ट्र"
+                    )}
+
+                  </div>
+
+                  <div className="flex items-center gap-3 text-[12px] text-[#26352E]">
+
+                    <Clock3
+                      size={15}
+                      className="shrink-0 text-[#07377B]"
+                    />
+
+                    {t(
+                      "Mon – Sat: 10 AM – 6 PM",
+                      "सोम – शनि: सकाळी १० ते सायं. ६"
+                    )}
+
+                  </div>
+
+                </div>
+
+              </motion.div>
+
+            </motion.aside>
+
+          </motion.div>
+        )}
+
+      </AnimatePresence>
+
+    </header>
+    {missionOpen && <MissionForm onClose={closeMission} />}
+    </>
+  );
+}
